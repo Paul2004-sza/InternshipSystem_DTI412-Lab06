@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "DTI412 Lab 06 - Internship API (DRF)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run requests 1-5 in order (or use the Collection Runner). Authentication: Basic Auth (student1 / Passw0rd!123) - run `python manage.py seed_demo` first."
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "username",
+      "value": "student1"
+    },
+    {
+      "key": "password",
+      "value": "Passw0rd!123"
+    },
+    {
+      "key": "internship_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. GET list (expect 200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200 OK\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Body is a JSON array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Retrieve all internship requests.",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. POST create (expect 201 Created)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201 Created\", function () { pm.response.to.have.status(201); });",
+              "const j = pm.response.json();",
+              "pm.test(\"student set from logged-in user, status PENDING\", function () { pm.expect(j.status).to.eql(\"PENDING\"); pm.expect(j.student_username).to.be.a(\"string\"); });",
+              "pm.collectionVariables.set(\"internship_id\", j.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Creates a request. The new id is saved to {{internship_id}} so the next requests use it automatically.",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Tech Corp\",\n  \"position\": \"Backend Intern\",\n  \"start_date\": \"2026-06-01\",\n  \"end_date\": \"2026-08-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. GET detail (expect 200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200 OK\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Has id\", function () { pm.expect(pm.response.json()).to.have.property(\"id\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/{{internship_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships",
+            "{{internship_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. PUT full update (expect 200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200 OK\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"company_name updated\", function () { pm.expect(pm.response.json().company_name).to.eql(\"Google\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/{{internship_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships",
+            "{{internship_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Google\",\n  \"position\": \"Software Engineer Intern\",\n  \"start_date\": \"2026-06-01\",\n  \"end_date\": \"2026-08-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "5. DELETE (expect 204 No Content)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 204 No Content\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "description": "",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/{{internship_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships",
+            "{{internship_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Extra: GET deleted (expect 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404 Not Found\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/{{internship_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships",
+            "{{internship_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Extra: POST invalid (expect 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400 Bad Request\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "",
+        "url": {
+          "raw": "{{base_url}}/api/v1/internships/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internships"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Only name\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
