@@ -1,19 +1,33 @@
 #!/usr/bin/env bash
-# Creates clean, per-part commits for Lab 06.  Run ONCE from the project root:
-#   bash scripts/make_commits.sh
-# Then:  git remote add origin <your-repo-url> && git branch -M main && git push -u origin main
+# DTI412 Lab 06 - creates one clean commit per lab part (Part 1 ... Part 6).
+# Run ONCE from the project root (the folder containing manage.py):
+#     bash scripts/make_commits.sh
 set -e
 [ -d .git ] || git init -b main
 
 c() { msg="$1"; shift; git add "$@"; git commit -m "$msg"; }
 
-c "Initial Django project with accounts app and custom User"            manage.py config accounts .gitignore
-c "Add InternshipRequest model and migrations"                          internships/__init__.py internships/apps.py internships/models.py internships/admin.py internships/migrations
-c "Part 1: Install DRF, register rest_framework, add requirements"      requirements.txt docs/pip_freeze_snapshot.txt
-c "Part 2: Add InternshipRequestSerializer (ModelSerializer)"           internships/serializers.py
-c "Part 3: Add APIView list/create implementation"                      internships/views_apiview.py
-c "Part 4: Refactor endpoints to DRF Generic Views"                     internships/views.py
-c "Part 5: Add API URL routes and DRF browsable API login"              internships/urls.py
-c "Add automated API tests, seed_demo command, Postman collection"      internships/tests.py internships/management postman scripts
-c "Add README and verification log"                                     README.md docs
+# Baseline from Lab 05 (project skeleton, accounts, InternshipRequest model)
+c "Lab 05 baseline: Django project and accounts app" manage.py config/__init__.py config/asgi.py config/wsgi.py accounts .gitignore
+c "Ensure InternshipRequest model exists (Part 2 prerequisite)" internships/__init__.py internships/apps.py internships/models.py internships/admin.py internships/migrations
+
+# Part 1 - Environment & DRF integration
+c "Part 1: Install Django REST Framework and register rest_framework" config/settings.py requirements.txt docs/pip_freeze_snapshot.txt
+
+# Part 2 - ModelSerializer
+c "Part 2: Add InternshipRequestSerializer (ModelSerializer)" internships/serializers.py
+
+# Part 3 - Explicit APIView
+c "Part 3: Add APIView list and create handlers" internships/views_apiview.py
+
+# Part 4 - Generic Views
+c "Add DRF Serializers and Generic Views" internships/views.py
+
+# Part 5 - URL routing & Postman testing
+c "Part 5: Add API URL routes and bind them in config/urls.py" internships/urls.py config/urls.py
+c "Part 5: Add Postman collection, API tests and demo data command" postman internships/tests.py internships/management scripts
+
+# Part 6 - Submission
+c "Part 6: Add README and verification log" README.md docs
+
 git log --oneline

@@ -1,0 +1,203 @@
+=== Lab 06 Advanced Challenges - live verification (2026-12-14 06:23) ===
+
+### A. GET list - nested student (username, email, role)
+HTTP 200
+[
+    {
+        "id": 1,
+        "student": {
+            "username": "student1",
+            "email": "student1@example.com",
+            "role": "STUDENT"
+        },
+        "company_name": "Tech Corp",
+        "position": "Backend Intern",
+        "start_date": "2026-06-01",
+        "end_date": "2026-08-31",
+        "status": "PENDING",
+        "created_at": "2026-12-14T13:23:46.386874+07:00"
+    },
+    {
+        "id": 2,
+        "student": {
+            "username": "student1",
+            "email": "student1@example.com",
+            "role": "STUDENT"
+        },
+        "company_name": "Google",
+        "position": "Software Engineer Intern",
+        "start_date": "2026-06-01",
+        "end_date": "2026-08-31",
+        "status": "APPROVED",
+        "created_at": "2026-12-14T13:23:46.388451+07:00"
+    },
+    {
+        "id": 3,
+        "student": {
+            "username": "student1",
+            "email": "student1@example.com",
+            "role": "STUDENT"
+        },
+        "company_name": "Local Startup",
+        "position": "QA Intern",
+        "start_date": "2026-06-01",
+        "end_date": "2026-08-31",
+        "status": "REJECTED",
+        "created_at": "2026-12-14T13:23:46.389757+07:00"
+    }
+]
+
+### B. GET ?status=APPROVED
+HTTP 200
+[
+    {
+        "id": 2,
+        "student": {
+            "username": "student1",
+            "email": "student1@example.com",
+            "role": "STUDENT"
+        },
+        "company_name": "Google",
+        "position": "Software Engineer Intern",
+        "start_date": "2026-06-01",
+        "end_date": "2026-08-31",
+        "status": "APPROVED",
+        "created_at": "2026-12-14T13:23:46.388451+07:00"
+    }
+]
+
+### B. GET ?status=pending (lowercase)
+HTTP 200
+[
+    {
+        "id": 1,
+        "student": {
+            "username": "student1",
+            "email": "student1@example.com",
+            "role": "STUDENT"
+        },
+        "company_name": "Tech Corp",
+        "position": "Backend Intern",
+        "start_date": "2026-06-01",
+        "end_date": "2026-08-31",
+        "status": "PENDING",
+        "created_at": "2026-12-14T13:23:46.386874+07:00"
+    }
+]
+
+### B. GET ?status=banana -> 400
+HTTP 400
+{
+    "error": {
+        "status_code": 400,
+        "code": "validation_error",
+        "message": "Invalid input. Please correct the highlighted fields.",
+        "details": {
+            "status": [
+                "'banana' is not a valid status. Choose one of: APPROVED, PENDING, REJECTED."
+            ]
+        }
+    }
+}
+
+### C. POST end_date == start_date -> 400
+HTTP 400
+{
+    "error": {
+        "status_code": 400,
+        "code": "validation_error",
+        "message": "Invalid input. Please correct the highlighted fields.",
+        "details": {
+            "end_date": [
+                "start_date must be strictly earlier than end_date."
+            ]
+        }
+    }
+}
+
+### C. POST end_date < start_date -> 400
+HTTP 400
+{
+    "error": {
+        "status_code": 400,
+        "code": "validation_error",
+        "message": "Invalid input. Please correct the highlighted fields.",
+        "details": {
+            "end_date": [
+                "start_date must be strictly earlier than end_date."
+            ]
+        }
+    }
+}
+
+### C. POST valid dates -> 201
+HTTP 201
+{
+    "id": 4,
+    "student": {
+        "username": "student1",
+        "email": "student1@example.com",
+        "role": "STUDENT"
+    },
+    "company_name": "Tech Corp",
+    "position": "Backend Intern",
+    "start_date": "2026-06-01",
+    "end_date": "2026-08-31",
+    "status": "PENDING",
+    "created_at": "2026-12-14T13:23:53.073203+07:00"
+}
+
+### C. PATCH end_date too early -> 400
+HTTP 400
+{
+    "error": {
+        "status_code": 400,
+        "code": "validation_error",
+        "message": "Invalid input. Please correct the highlighted fields.",
+        "details": {
+            "end_date": [
+                "start_date must be strictly earlier than end_date."
+            ]
+        }
+    }
+}
+
+### Error: unknown id -> 404 envelope
+HTTP 404
+{
+    "error": {
+        "status_code": 404,
+        "code": "not_found",
+        "message": "No InternshipRequest matches the given query."
+    }
+}
+
+### Error: DELETE list -> 405 envelope
+HTTP 405
+{
+    "error": {
+        "status_code": 405,
+        "code": "method_not_allowed",
+        "message": "Method \"DELETE\" not allowed."
+    }
+}
+
+### Error: malformed JSON -> 400 envelope
+HTTP 400
+{
+    "error": {
+        "status_code": 400,
+        "code": "bad_request",
+        "message": "JSON parse error - Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+    }
+}
+
+### Error: no login -> 403 envelope
+HTTP 403
+{
+    "error": {
+        "status_code": 403,
+        "code": "permission_denied",
+        "message": "Authentication credentials were not provided."
+    }
+}
