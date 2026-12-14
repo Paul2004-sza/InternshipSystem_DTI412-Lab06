@@ -9,6 +9,8 @@ class InternshipRequest(models.Model):
         ("APPROVED", "Approved"),
         ("REJECTED", "Rejected"),
     )
+    # Handy for validating ?status=... query parameters.
+    VALID_STATUSES = tuple(value for value, _label in STATUS_CHOICES)
 
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
