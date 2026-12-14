@@ -91,6 +91,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # Every error (400/403/404/405/409/500...) uses one JSON envelope.
+    "EXCEPTION_HANDLER": "internships.exceptions.api_exception_handler",
+}
+
+# Log API problems (409 conflicts, unexpected 500 tracebacks) to the console.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "[{levelname}] {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "loggers": {"internships": {"handlers": ["console"], "level": "INFO"}},
 }
 
 # After logging in through /api-auth/login/, return to the API (default is a 404 page).
