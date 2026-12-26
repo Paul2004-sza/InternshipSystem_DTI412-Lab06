@@ -105,5 +105,5 @@ LOGGING = {
 }
 
 # After logging in through /api-auth/login/, return to the API (default is a 404 page).
-LOGIN_REDIRECT_URL = "/api/v1/internships/"
-LOGOUT_REDIRECT_URL = "/api/v1/internships/"
+LOGIN_REDIRECT_URL = "/api/v1/"
+LOGOUT_REDIRECT_URL = "/api/v1/"

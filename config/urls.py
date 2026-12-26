@@ -5,7 +5,7 @@ from django.views.generic import RedirectView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", RedirectView.as_view(url="/api/v1/internships/", permanent=False)),
+    path("", RedirectView.as_view(url="/api/v1/", permanent=False)),
     path("", include("internships.urls")),
     path("api-auth/", include("rest_framework.urls")),  # DRF Browsable API Login
 ]
