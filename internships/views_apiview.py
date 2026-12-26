@@ -10,13 +10,15 @@ from .serializers import InternshipRequestSerializer
 
 class InternshipRequestListAPIView(APIView):
     def get(self, request):
-        requests = InternshipRequest.objects.all()
+        requests = InternshipRequest.objects.select_related("student__user")
         serializer = InternshipRequestSerializer(requests, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
-        serializer = InternshipRequestSerializer(data=request.data)
+        serializer = InternshipRequestSerializer(
+            data=request.data, context={"request": request}
+        )
         if serializer.is_valid():
-            serializer.save(student=request.user)
+            serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

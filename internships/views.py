@@ -1,10 +1,13 @@
 # internships/views.py
-# Part 4 (Generic Views) + Challenge B (query-parameter filtering).
-from rest_framework import generics
+# Lab 07: ModelViewSets. Keeps the Lab 06 ?status= filter.
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.response import Response
 
-from .models import InternshipRequest
-from .serializers import InternshipRequestSerializer
+from .models import InternshipRequest, StudentProfile
+from .serializers import InternshipRequestSerializer, StudentProfileSerializer
 
 
 def parse_status_filter(request):
@@ -26,26 +29,57 @@ def parse_status_filter(request):
 
 
 def base_queryset():
-    # select_related avoids one extra SQL query per row for the nested student.
-    return InternshipRequest.objects.select_related("student")
+    # select_related avoids extra SQL queries for the nested student and user.
+    return InternshipRequest.objects.select_related("student__user")
 
 
-# GET list (optional ?status=) & POST new request
-class InternshipRequestListCreateView(generics.ListCreateAPIView):
+class IsSupervisorOrAdmin(BasePermission):
+    """Only supervisors and admins may approve or reject a request."""
+
+    message = "Only a supervisor or admin can approve or reject requests."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return user.is_staff or user.role in (user.Role.SUPERVISOR, user.Role.ADMIN)
+
+
+class StudentProfileViewSet(viewsets.ModelViewSet):
+    """CRUD for student profiles."""
+
+    queryset = StudentProfile.objects.select_related("user")
+    serializer_class = StudentProfileSerializer
+
+
+class InternshipRequestViewSet(viewsets.ModelViewSet):
+    """CRUD for internship requests, plus approve and reject actions."""
+
+    queryset = InternshipRequest.objects.all()
     serializer_class = InternshipRequestSerializer
 
-    def get_queryset(self):  # Challenge B
+    def get_queryset(self):
         queryset = base_queryset()
-        status_value = parse_status_filter(self.request)
-        if status_value:
-            queryset = queryset.filter(status=status_value)
+        if self.action == "list":
+            status_value = parse_status_filter(self.request)
+            if status_value:
+                queryset = queryset.filter(status=status_value)
         return queryset
 
-    def perform_create(self, serializer):
-        serializer.save(student=self.request.user)
+    @action(detail=True, methods=["post"], url_path="approve",
+            permission_classes=[IsAuthenticated, IsSupervisorOrAdmin])
+    def approve_request(self, request, pk=None):
+        return self._set_status("APPROVED", "Internship request successfully approved.")
 
+    @action(detail=True, methods=["post"], url_path="reject",
+            permission_classes=[IsAuthenticated, IsSupervisorOrAdmin])
+    def reject_request(self, request, pk=None):
+        return self._set_status("REJECTED", "Internship request successfully rejected.")
 
-# GET detail, PUT full update, PATCH partial update, DELETE item
-class InternshipRequestDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = base_queryset()
-    serializer_class = InternshipRequestSerializer
+    def _set_status(self, new_status, message):
+        internship_req = self.get_object()
+        internship_req.status = new_status
+        internship_req.save(update_fields=["status"])
+        serializer = self.get_serializer(internship_req)
+        return Response(
+            {"message": message, "data": serializer.data},
+            status=status.HTTP_200_OK,
+        )
