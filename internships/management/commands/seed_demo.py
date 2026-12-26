@@ -8,7 +8,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
-from internships.models import InternshipRequest
+from internships.models import InternshipRequest, StudentProfile
 
 PASSWORD = "Passw0rd!123"
 
@@ -27,10 +27,16 @@ class Command(BaseCommand):
         User = get_user_model()
         student = self._ensure_user(User, "student1", "student1@example.com", "STUDENT")
         self._ensure_user(User, "admin", "admin@example.com", "ADMIN", is_staff=True, is_superuser=True)
+        profile, _ = StudentProfile.objects.get_or_create(
+            user=student,
+            defaults={"student_id": "65000001", "gpa": "3.25", "major": "Digital Technology"},
+        )
+        self.stdout.write(f"Student profile id: {profile.id}")
+
         self.stdout.write(self.style.SUCCESS(f"Demo users ready -> student1 / admin  (password: {PASSWORD})"))
 
         if options["with_samples"]:
-            self._create_samples(student)
+            self._create_samples(profile)
 
     def _ensure_user(self, User, username, email, role, **extra):
         user, created = User.objects.get_or_create(
