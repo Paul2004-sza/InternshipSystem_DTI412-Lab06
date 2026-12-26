@@ -1,3 +1,36 @@
+## Lab 07: ModelViewSet and Routers
+
+This section replaces the Lab 06 API URLs above.
+
+### Run
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_demo
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+### Endpoints (base: http://127.0.0.1:8000/api/v1/)
+
+| Method | URL | Action |
+|---|---|---|
+| GET, POST | students/ and requests/ | List, create |
+| GET, PUT, PATCH, DELETE | students/{id}/ and requests/{id}/ | Retrieve, update, delete |
+| POST | requests/{id}/approve/ | Approve (supervisor or admin) |
+| POST | requests/{id}/reject/ | Reject (supervisor or admin) |
+
+### Testing
+
+- Tests: `.\.venv\Scripts\python.exe manage.py test`
+- Postman: `postman/DTI412-Lab07.postman_collection.json`
+- Login: the demo `admin` account created by `seed_demo`
+
+### Notes
+
+- Students create requests under their own profile. Admins and supervisors send `student`.
+- The migration keeps old requests and gives their owners placeholder profiles (`TEMP-<user id>`).
 # Smart Internship Management System — Lab 06 (DRF REST API)
 
 **DTI412 Special Topic in Application Development**
