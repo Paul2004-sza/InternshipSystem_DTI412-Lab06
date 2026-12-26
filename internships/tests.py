@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .exceptions import api_exception_handler
-from .models import InternshipRequest
+from .models import InternshipRequest, StudentProfile
 
 User = get_user_model()
 
@@ -26,12 +26,15 @@ class BaseAPITest(APITestCase):
         self.user = User.objects.create_user(
             "student1", email="student1@example.com", password="Passw0rd!123"
         )
-        self.list_url = reverse("internship-list-create")
+        self.profile = StudentProfile.objects.create(
+            user=self.user, student_id="65000001", gpa="3.25", major="DT"
+        )
+        self.list_url = reverse("internship-request-list")
         self.client.login(username="student1", password="Passw0rd!123")
 
     def make(self, **overrides):
         data = {
-            "student": self.user,
+            "student": self.profile,
             "company_name": "Tech Corp",
             "position": "Intern",
             "start_date": date(2026, 6, 1),
@@ -41,7 +44,7 @@ class BaseAPITest(APITestCase):
         return InternshipRequest.objects.create(**data)
 
     def detail_url(self, obj):
-        return reverse("internship-detail", args=[obj.pk])
+        return reverse("internship-request-detail", args=[obj.pk])
 
 
 class CrudTests(BaseAPITest):
@@ -81,25 +84,19 @@ class CrudTests(BaseAPITest):
 
 
 class ChallengeANestedStudentTests(BaseAPITest):
-    def test_student_is_nested_object_with_three_fields(self):
-        self.make()
-        student = self.client.get(self.list_url).json()[0]["student"]
-        self.assertEqual(
-            student,
-            {"username": "student1", "email": "student1@example.com", "role": "STUDENT"},
-        )
-
-    def test_raw_student_id_is_not_exposed(self):
+    def test_student_detail_is_nested(self):
         self.make()
         item = self.client.get(self.list_url).json()[0]
-        self.assertIsInstance(item["student"], dict)
-        self.assertNotIn("id", item["student"])
+        self.assertEqual(item["student"], self.profile.pk)
+        self.assertEqual(item["student_detail"]["student_id"], "65000001")
+        self.assertEqual(item["student_detail"]["email"], "student1@example.com")
 
     def test_student_cannot_be_overridden_by_client(self):
         other = User.objects.create_user("other", password="Passw0rd!123")
-        r = self.client.post(self.list_url, {**PAYLOAD, "student": other.pk}, format="json")
+        r = self.client.post(self.list_url, {**PAYLOAD, "student": StudentProfile.objects.create(
+            user=other, student_id="65000002", gpa="3.00", major="DT").pk}, format="json")
         self.assertEqual(r.status_code, 201)
-        self.assertEqual(r.json()["student"]["username"], "student1")
+        self.assertEqual(r.json()["student"], self.profile.pk)
 
     def test_list_uses_constant_number_of_queries(self):
         for i in range(5):
@@ -205,7 +202,7 @@ class ErrorHandlingTests(BaseAPITest):
         self.assertIn("position", err["details"])
 
     def test_not_found_envelope(self):
-        r = self.client.get(reverse("internship-detail", args=[9999]))
+        r = self.client.get(reverse("internship-request-detail", args=[9999]))
         self.assert_envelope(r, 404, "not_found")
 
     def test_method_not_allowed_envelope(self):
@@ -240,3 +237,43 @@ class ErrorHandlingTests(BaseAPITest):
             with self.assertLogs("internships.exceptions", level="ERROR"):
                 r = self.client.get(self.list_url)
         self.assert_envelope(r, 500, "server_error")
+
+
+class Lab07Tests(BaseAPITest):
+    def login_admin(self):
+        User.objects.create_user("boss", password="Passw0rd!123", role="ADMIN", is_staff=True)
+        self.client.login(username="boss", password="Passw0rd!123")
+
+    def test_api_root_lists_router_endpoints(self):
+        data = self.client.get("/api/v1/").json()
+        self.assertEqual(set(data), {"students", "requests"})
+
+    def test_admin_creates_for_a_student(self):
+        self.login_admin()
+        missing = self.client.post(self.list_url, PAYLOAD, format="json")
+        self.assertEqual(missing.status_code, 400)
+        r = self.client.post(self.list_url, {**PAYLOAD, "student": self.profile.pk}, format="json")
+        self.assertEqual(r.status_code, 201)
+
+    def test_approve_and_reject(self):
+        obj = self.make()
+        self.login_admin()
+        for action, expected in (("approve", "APPROVED"), ("reject", "REJECTED")):
+            r = self.client.post(f"{self.list_url}{obj.pk}/{action}/")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["data"]["status"], expected)
+
+    def test_student_cannot_approve(self):
+        obj = self.make()
+        r = self.client.post(f"{self.list_url}{obj.pk}/approve/")
+        self.assertEqual(r.status_code, 403)
+
+    def test_low_gpa_is_rejected(self):
+        user = User.objects.create_user("low", password="Passw0rd!123")
+        r = self.client.post(
+            "/api/v1/students/",
+            {"user": user.pk, "student_id": "65000009", "gpa": "1.99", "major": "DT"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("gpa", r.json()["error"]["details"])
