@@ -1,3 +1,4 @@
+
 """
 Django settings for the Smart Internship Management System (Lab 06 - DRF).
 """
@@ -19,6 +20,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # 3rd Party Packages
     "rest_framework",
+    "django_filters",
     # Local Applications
     "accounts",
     "internships",
@@ -87,10 +89,15 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.BasicAuthentication",
     ],
+
     # perform_create() uses request.user, so anonymous users must be blocked.
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+
+    # Correct AnonymousUser import path.
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+
     # Every error (400/403/404/405/409/500...) uses one JSON envelope.
     "EXCEPTION_HANDLER": "internships.exceptions.api_exception_handler",
 }
@@ -99,9 +106,24 @@ REST_FRAMEWORK = {
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"simple": {"format": "[{levelname}] {name}: {message}", "style": "{"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
-    "loggers": {"internships": {"handlers": ["console"], "level": "INFO"}},
+    "formatters": {
+        "simple": {
+            "format": "[{levelname}] {name}: {message}",
+            "style": "{",
+        }
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+        }
+    },
+    "loggers": {
+        "internships": {
+            "handlers": ["console"],
+            "level": "INFO",
+        }
+    },
 }
 
 # After logging in through /api-auth/login/, return to the API (default is a 404 page).
