@@ -1,31 +1,17 @@
 # internships/views.py
-# Lab 07: ModelViewSets. Keeps the Lab 06 ?status= filter.
+# Lab 07: ModelViewSets with search, filtering and permissions.
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.filters import SearchFilter
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .filters import InternshipRequestFilter
 from .models import InternshipRequest, StudentProfile
+from .permissions import IsStudentOrReadOnly, IsSupervisorOrAdmin, is_student
 from .serializers import InternshipRequestSerializer, StudentProfileSerializer
-
-
-def parse_status_filter(request):
-    """Return a normalised status from ``?status=`` or ``None`` if absent.
-
-    * case-insensitive:  ?status=approved  ==  ?status=APPROVED
-    * blank is ignored:  ?status=
-    * unknown values raise a 400 instead of silently returning nothing.
-    """
-    raw = request.query_params.get("status")
-    if raw is None or not raw.strip():
-        return None
-
-    value = raw.strip().upper()
-    if value not in InternshipRequest.VALID_STATUSES:
-        allowed = ", ".join(sorted(InternshipRequest.VALID_STATUSES))
-        raise ValidationError({"status": [f"'{raw}' is not a valid status. Choose one of: {allowed}."]})
-    return value
 
 
 def base_queryset():
@@ -33,21 +19,27 @@ def base_queryset():
     return InternshipRequest.objects.select_related("student__user")
 
 
-class IsSupervisorOrAdmin(BasePermission):
-    """Only supervisors and admins may approve or reject a request."""
-
-    message = "Only a supervisor or admin can approve or reject requests."
-
-    def has_permission(self, request, view):
-        user = request.user
-        return user.is_staff or user.role in (user.Role.SUPERVISOR, user.Role.ADMIN)
-
-
 class StudentProfileViewSet(viewsets.ModelViewSet):
     """CRUD for student profiles."""
 
     queryset = StudentProfile.objects.select_related("user")
     serializer_class = StudentProfileSerializer
+    permission_classes = [IsAuthenticated, IsStudentOrReadOnly]
+
+    def perform_create(self, serializer):
+        self._check_own_user(serializer)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self._check_own_user(serializer)
+        serializer.save()
+
+    def _check_own_user(self, serializer):
+        """A student may not create or move a profile to another user."""
+        user = self.request.user
+        if is_student(user) and not user.is_staff:
+            if serializer.validated_data.get("user", user) != user:
+                raise PermissionDenied("You can only use your own user account.")
 
 
 class InternshipRequestViewSet(viewsets.ModelViewSet):
@@ -55,14 +47,13 @@ class InternshipRequestViewSet(viewsets.ModelViewSet):
 
     queryset = InternshipRequest.objects.all()
     serializer_class = InternshipRequestSerializer
+    permission_classes = [IsAuthenticated, IsStudentOrReadOnly]
+    filter_backends = [DjangoFilterBackend, SearchFilter]
+    filterset_class = InternshipRequestFilter  # ?status=APPROVED
+    search_fields = ["company_name"]  # ?search=TechCorp
 
     def get_queryset(self):
-        queryset = base_queryset()
-        if self.action == "list":
-            status_value = parse_status_filter(self.request)
-            if status_value:
-                queryset = queryset.filter(status=status_value)
-        return queryset
+        return base_queryset()
 
     @action(detail=True, methods=["post"], url_path="approve",
             permission_classes=[IsAuthenticated, IsSupervisorOrAdmin])
